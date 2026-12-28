@@ -67,6 +67,12 @@ Si ya utilizabas Cinema, sustituye el código del script existente sin borrar su
 - Las valoraciones personales no modifican las valoraciones públicas de TMDB.
 - Las fechas, catálogos y disponibilidad de plataformas proceden de fuentes externas y pueden cambiar. Cinema no reproduce contenido audiovisual ni muestra sesiones de cines concretos.
 
+## Licencia
+
+Cinema se distribuye bajo una [licencia de uso personal y no comercial](LICENSE).
+
+Puedes instalarlo gratuitamente, estudiar el código y adaptarlo para tu propio uso personal. Comparte el enlace al repositorio oficial en lugar de redistribuir copias o publicar versiones propias sin autorización. No se permite su comercialización. Esta licencia no concede derechos sobre contenidos, marcas ni servicios de terceros.
+
 ## Créditos
 
 Desarrollado por **[insideIOS](https://github.com/insideiosofficial)** para Scriptable.

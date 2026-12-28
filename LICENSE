@@ -1,0 +1,42 @@
+LICENCIA DE USO PERSONAL Y NO COMERCIAL — insideIOS Cinema
+Versión 1.0
+
+Copyright © 2026 insideIOS. Todos los derechos reservados, salvo los permisos expresamente concedidos en esta licencia.
+
+1. Ámbito
+
+Esta licencia se aplica al código fuente original de insideIOS Cinema y a la documentación original del proyecto, en la medida en que insideIOS sea titular de los derechos correspondientes.
+
+2. Permisos de uso
+
+insideIOS concede a las personas físicas una licencia gratuita, no exclusiva y no transferible para:
+
+- Descargar, instalar, ejecutar y utilizar el software en sus propios dispositivos con fines personales y no comerciales.
+- Estudiar el código y realizar copias de seguridad para su propio uso.
+- Modificar el código para su uso personal y no comercial, manteniendo los avisos de autoría y esta licencia.
+- Compartir el enlace al repositorio oficial y recomendar el proyecto de forma no comercial.
+
+3. Restricciones
+
+Sin autorización previa y por escrito de insideIOS, no se permite:
+
+- Vender, alquilar, sublicenciar o cobrar por el acceso al software, sus copias o sus versiones modificadas.
+- Utilizar el software o sus modificaciones con fines comerciales, profesionales o empresariales, como parte de un servicio de pago o para obtener un beneficio económico directo o indirecto.
+- Redistribuir o republicar copias completas o sustanciales del software o sus versiones modificadas fuera de los mecanismos permitidos por las condiciones de GitHub.
+- Eliminar los avisos de autoría, presentar el software como propio o utilizar la identidad y los elementos gráficos de insideIOS para sugerir una afiliación, autorización o respaldo inexistentes.
+
+Estas restricciones no limitan los derechos que correspondan por la legislación aplicable ni los derechos de visualización y fork que resulten de las condiciones de GitHub.
+
+4. Componentes y servicios de terceros
+
+La licencia no concede derechos sobre marcas, carteles, imágenes, datos u otros contenidos de terceros, ni sobre la API de TMDB, los datos de JustWatch o la aplicación Scriptable. El usuario debe cumplir las condiciones correspondientes y obtener las autorizaciones que resulten necesarias. Cada usuario debe utilizar su propio token de TMDB.
+
+5. Sin garantía
+
+El software se proporciona tal cual, sin garantía de funcionamiento, disponibilidad, exactitud o compatibilidad. Dentro de los límites permitidos por la legislación aplicable, insideIOS no responderá por perjuicios derivados de su uso o de la imposibilidad de utilizarlo. No se excluyen responsabilidades ni derechos que legalmente no puedan excluirse.
+
+6. Incumplimiento y otros permisos
+
+Los permisos concedidos por esta licencia se extinguen si se incumplen sus condiciones. Los usos no contemplados requieren autorización específica de insideIOS, sin perjuicio de los derechos reconocidos por la ley.
+
+Repositorio oficial: https://github.com/insideiosofficial/insideios-cinema
