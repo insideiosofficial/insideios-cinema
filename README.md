@@ -8,7 +8,7 @@
 
 Cinema convierte Scriptable en un dashboard personal de cine y series. Consulta qué hay en cartelera, descubre próximos estrenos, encuentra dónde ver un título y organiza tu propia colección, sin salir del iPhone.
 
-[Descargar el script](https://raw.githubusercontent.com/insideiosofficial/insideios-cinema/main/insideIOS_Cinema.js) · [Informar de un problema](https://github.com/insideiosofficial/insideios-cinema/issues)
+[Descargar el script](https://raw.githubusercontent.com/insideiosofficial/insideios-cinema/main/insideIOS_Cinema.js) · [Última release](https://github.com/insideiosofficial/insideios-cinema/releases/latest) · [Informar de un problema](https://github.com/insideiosofficial/insideios-cinema/issues)
 
 ## Funcionalidades
 
@@ -16,6 +16,7 @@ Cinema convierte Scriptable en un dashboard personal de cine y series. Consulta 
 | :--- | :--- |
 | **Cartelera** | Películas en cines en España, con carteles, títulos y puntuaciones de TMDB. |
 | **Próximos estrenos** | Fechas de estreno y cuenta atrás para los próximos lanzamientos. |
+| **Mejor valoradas** | Ranking mundial de TMDB con las 20 películas destacadas y un carrusel en el inicio. |
 | **Streaming** | Explora películas y series por plataforma y modalidad de acceso. |
 | **Buscador** | Encuentra títulos del catálogo de TMDB y consulta sus fichas. |
 | **Mi lista** | Guarda pendientes, marca títulos como vistos y puntúalos del 1 al 10. |
@@ -63,7 +64,7 @@ Si ya utilizabas Cinema, sustituye el código del script existente sin borrar su
 - El token se guarda en el almacenamiento seguro de Scriptable mediante Keychain. Nunca debes incorporarlo al código ni compartirlo.
 - Las listas, las notas personales y los ajustes se guardan localmente en el dispositivo. No se envían a TMDB ni se sincronizan con una cuenta de TMDB.
 - Los catálogos y las fichas utilizan caché local para reducir consultas y permitir mostrar datos guardados ante fallos de conexión.
-- El catálogo de cine y la disponibilidad de streaming están configurados para España, en español.
+- La cartelera, los estrenos y la disponibilidad de streaming están configurados para España; el ranking de mejor valoradas es mundial. Los listados se consultan en español.
 - Las valoraciones personales no modifican las valoraciones públicas de TMDB.
 - Las fechas, catálogos y disponibilidad de plataformas proceden de fuentes externas y pueden cambiar. Cinema no reproduce contenido audiovisual ni muestra sesiones de cines concretos.
 

@@ -1,5 +1,5 @@
 // insideIOS Cinema
-// Versión 1.0 · Cine, series, streaming, listas personales y widgets para Scriptable.
+// Versión 1.1.0 · Cine, series, streaming, listas personales y widgets para Scriptable.
 // No incluyas tu token en el código ni lo compartas en GitHub.
 
 const TOKEN_KEY = "insideIOS.cinema.tmdb.readAccessToken.v1";
@@ -107,6 +107,9 @@ async function getMovieList(token, mode) {
       "&release_date.gte=" + today +
       "&release_date.lte=" + upcomingEnd(today) +
       "&sort_by=popularity.desc&page=1";
+  } else if (mode === "topRated") {
+    // Clasificación mundial de TMDB; títulos traducidos al español.
+    path = "/movie/top_rated?language=" + LANGUAGE + "&page=1";
   } else {
     path = "/movie/now_playing?language=" + LANGUAGE + "&region=" + REGION + "&page=1";
   }
@@ -119,9 +122,17 @@ async function getMovieList(token, mode) {
 const fm = FileManager.local();
 const cacheDir = fm.joinPath(fm.documentsDirectory(), "insideIOS_Cinema_Cache");
 function modeCachePath(mode) {
-  return fm.joinPath(cacheDir, mode === "upcoming" ? "upcoming-es.json" : "now-playing-es.json");
+  const name = mode === "topRated" ? "top-rated-es.json"
+    : mode === "upcoming" ? "upcoming-es.json" : "now-playing-es.json";
+  return fm.joinPath(cacheDir, name);
 }
 const CACHE_MS = 3 * 60 * 60 * 1000;
+const TOP_RATED_CACHE_MS = 24 * 60 * 60 * 1000;
+const DASHBOARD_CATALOGS = ["now", "upcoming", "topRated"];
+function catalogCacheFresh(mode, cache) {
+  return !!cache && cache.schema === 2 &&
+    Date.now() - cache.savedAt < (mode === "topRated" ? TOP_RATED_CACHE_MS : CACHE_MS);
+}
 const SETTINGS_PATH = fm.joinPath(fm.documentsDirectory(), "insideIOS_Cinema_Settings.json");
 const SIZE_KEYS = ["small", "medium", "large", "xl"];
 const DEFAULT_VIEWS = { small: "now", medium: "now", large: "now", xl: "now" };
@@ -205,7 +216,7 @@ function saveCatalogResult(mode, raw) {
 }
 async function loadMovies(token, mode = "now", force = false) {
   const cached = readCache(mode);
-  if (!force && token && cached?.schema === 2 && Date.now() - cached.savedAt < CACHE_MS) {
+  if (!force && token && catalogCacheFresh(mode, cached)) {
     return { movies: cached.movies, stale: false, mode, savedAt: cached.savedAt };
   }
   try {
@@ -1121,8 +1132,8 @@ function setDashboardList(state, result) {
 }
 function cachedDashboardState() {
   const state = makeDashboardState(!!storedToken());
-  for (const mode of ["now","upcoming"]) {
-    const cache = readCache(mode), stale = !cache || cache.schema !== 2 || Date.now() - cache.savedAt >= CACHE_MS;
+  for (const mode of DASHBOARD_CATALOGS) {
+    const cache = readCache(mode), stale = !catalogCacheFresh(mode, cache);
     setDashboardList(state, {mode, movies:cache?.movies || [], stale, savedAt:cache?.savedAt,
       error:state.connected ? null : "Configura tu token de TMDB para actualizar."});
     if (state.connected && stale) state.needsRefresh = true;
@@ -1131,7 +1142,7 @@ function cachedDashboardState() {
 }
 async function dashboardState(force = false, preloaded = {}) {
   const token = storedToken(), state = makeDashboardState(!!token);
-  const results = await Promise.all(["now","upcoming"].map(async mode => {
+  const results = await Promise.all(DASHBOARD_CATALOGS.map(async mode => {
     if(preloaded[mode]) return preloaded[mode];
     try {
       if (!token) {
@@ -1159,7 +1170,7 @@ function dashboardHTML(state) {
 
 async function showDashboard(initialSection = "home", movieId = null, mediaType = "movie") {
   let state = cachedDashboardState();
-  state.initialSection = ["home", "now", "upcoming", "streaming", "watchlist", "search", "settings", "stats", "recommend"].includes(initialSection) ? initialSection : "home";
+  state.initialSection = ["home", "now", "upcoming", "topRated", "streaming", "watchlist", "search", "settings", "stats", "recommend"].includes(initialSection) ? initialSection : "home";
   state.initialMovieId = movieId === null ? null : String(movieId);
   state.initialMediaType = mediaType === "tv" ? "tv" : "movie";
   const web = new WebView();
@@ -1180,9 +1191,9 @@ async function showDashboard(initialSection = "home", movieId = null, mediaType 
         saved = true;
       } else if (event.action === "refresh" || event.action === "initialRefresh") {
         state = await dashboardState(event.action === "refresh");
-        const warning = state.status.now.error || state.status.upcoming.error ||
-          (state.status.now.stale || state.status.upcoming.stale ? "Mostrando datos guardados; no se pudo actualizar todo." : "");
-        message = warning || (event.action === "refresh" ? "Cartelera y estrenos actualizados." : "");
+        const warning = DASHBOARD_CATALOGS.map(mode => state.status[mode].error).find(Boolean) ||
+          (DASHBOARD_CATALOGS.some(mode => state.status[mode].stale) ? "Mostrando datos guardados; no se pudo actualizar todo." : "");
+        message = warning || (event.action === "refresh" ? "Cartelera, estrenos y ranking actualizados." : "");
       } else if (event.action === "token") {
         const newToken = await promptToken();
         if (newToken) {
@@ -1650,7 +1661,7 @@ function send(action,data){
 }
 window.cinemaPending=function(){return pendingRequest};
 function esc(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function modeName(mode){return mode==='watchlist'?'Mi lista':mode==='upcoming'?'Próximos estrenos':'Cartelera'}
+function modeName(mode){return mode==='watchlist'?'Mi lista':mode==='upcoming'?'Próximos estrenos':mode==='topRated'?'Mejor valoradas':'Cartelera'}
 function movies(mode){if(mode==='recommend')return recRecord?.titles||[];if(mode==='search')return currentSearch()?.titles||[];if(mode==='watchlist')return state.watchlist||[];if(mode==='watched')return state.watched||[];if(mode==='streaming')return currentStreaming()?.titles||[];return (state.lists&&state.lists[mode])||[]}
 function poster(m){return '<div class="poster"><span class="placeholder">Sin cartel</span>'+(imagesEnabled&&m.poster?'<img loading="lazy" src="'+esc(m.poster)+'" alt="" onerror="this.style.display=\'none\'">':'')+'</div>'}
 function key(m){return ' data-id="'+esc(m.id)+'" data-mode="'+esc(m.mode)+'" data-type="'+detailType(m)+'"'}
@@ -1693,24 +1704,25 @@ function requestWatchlist(m,add){
 }
 function movieCard(m){return '<button class="movie" data-action="detail"'+key(m)+'>'+displayPoster(m)+'<div class="movieTitle">'+esc(m.title)+'</div><div class="score">'+esc(m.mode==='upcoming'?m.countdown+' · '+m.dateShort:m.rating)+'</div></button>'}
 function listItem(m){return '<button class="listItem" data-action="detail"'+key(m)+'>'+displayPoster(m)+'<div class="listText"><h3>'+esc(m.title)+'</h3><div class="subtle">'+esc(m.date)+'</div></div><div class="listCount">'+esc(m.countdown)+'</div></button>'}
-function statusNotice(mode){let s=state.status[mode]||{};return s.error||s.stale?'<div class="notice">'+esc(s.error||'Mostrando datos guardados. Las fechas pueden cambiar.')+'</div>':''}
+function statusNotice(mode){let s=state.status[mode]||{};if(state.connected&&state.needsRefresh&&!s.error&&!s.savedAt)return '';return s.error||s.stale?'<div class="notice">'+esc(s.error||(mode==='topRated'?'Mostrando el ranking guardado.':'Mostrando datos guardados. Las fechas pueden cambiar.'))+'</div>':''}
 function noMovies(){return '<div class="empty">'+(state.needsRefresh?'Consultando películas…':'No hay películas disponibles.')+'</div>'}
 function sectionHead(title,target){return '<div class="sectionHead"><h2>'+title+'</h2><button data-action="nav" data-page="'+target+'">Ver todo ›</button></div>'}
 function renderHome(){
- const up=movies('upcoming'), now=movies('now'), hero=up[0]||now[0];
+ const up=movies('upcoming'), now=movies('now'), top=movies('topRated'), hero=up[0]||now[0];
  let html='';
- if(state.connected&&state.needsRefresh)html+='<div class="notice">Actualizando cartelera y estrenos…</div>';
+ if(state.connected&&state.needsRefresh)html+='<div class="notice">Actualizando películas…</div>';
  else if(state.connected&&(state.status.now.error||state.status.upcoming.error))html+='<div class="notice">'+esc(state.status.now.error||state.status.upcoming.error)+'</div>';
  if(!state.connected)html+='<div class="notice">Conecta TMDB desde Ajustes para consultar la cartelera actualizada.</div>';
  if(hero)html+='<button class="hero" data-action="detail"'+key(hero)+'>'+(imagesEnabled&&hero.poster?'<img loading="lazy" class="heroPoster" src="'+esc(hero.poster)+'" alt="">':'')+'<div class="heroText"><div class="eyebrow">'+(hero.mode==='upcoming'?'PRÓXIMO ESTRENO':'EN CINES')+'</div><h2>'+esc(hero.title)+'</h2><p>'+esc(hero.mode==='upcoming'?hero.date:hero.year)+'</p><div class="tag">'+esc(hero.mode==='upcoming'?hero.countdown:hero.rating)+'</div></div></button>';
  else html+=noMovies();
  html+=toolLink('recommend','¿Qué vemos hoy?','Encuentra algo según tus gustos');
  html+='<section class="section">'+sectionHead('En cines','now')+(now.length?'<div class="horizontal">'+now.slice(0,6).map(movieCard).join('')+'</div>':noMovies())+'</section>';
+ html+='<section class="section">'+sectionHead('Mejor valoradas','topRated')+(state.connected?statusNotice('topRated'):'')+(top.length?'<div class="horizontal">'+top.slice(0,6).map(movieCard).join('')+'</div>':noMovies())+'</section>';
  html+='<section class="section">'+sectionHead('Próximamente','upcoming')+(up.length?'<div class="list">'+up.slice(0,4).map(listItem).join('')+'</div>':noMovies())+'</section>';
  return html;
 }
 function renderList(mode){
- const list=movies(mode);let html='<div class="pageIntro"><h2>'+modeName(mode)+'</h2><p>'+(mode==='upcoming'?'Estrenos cinematográficos destacados · próximos 90 días':'Películas en cines · España')+'</p></div>'+statusNotice(mode);
+ const list=movies(mode);let html='<div class="pageIntro"><h2>'+modeName(mode)+'</h2><p>'+(mode==='upcoming'?'Estrenos cinematográficos destacados · próximos 90 días':mode==='topRated'?'Ranking de TMDB · '+list.length+' películas':'Películas en cines · España')+'</p></div>'+statusNotice(mode);
  if(!list.length)return html+noMovies();
  return html+(mode==='upcoming'?'<div class="list">'+list.map(listItem).join('')+'</div>':'<div class="movieGrid">'+list.map(movieCard).join('')+'</div>');
 }
@@ -1909,12 +1921,12 @@ function renderSettings(){
  for(const size of Object.keys(sizeLabels)){
    const dim=sizeDimensions[size];html+='<button class="settingRow" data-action="preview" data-size="'+size+'"><span class="sizeIcon"><i style="width:'+dim[0]+'px;height:'+dim[1]+'px"></i></span><div class="settingText"><h3>'+sizeLabels[size]+'</h3><p>'+modeName(state.views[size])+'</p></div><span class="chevron">›</span></button>';
  }
- html+='</div><p class="subtle" style="padding:10px 3px 0">La selección se aplica a todos los widgets del mismo tamaño. Tras guardar, pulsa ↻ en el widget para aplicar el cambio.</p><section class="section"><div class="sectionHead"><h2>Conexión</h2></div><div class="settingsCard"><button class="settingRow" data-action="token"><span class="statusDot '+(state.connected?'':'off')+'"></span><div class="settingText"><h3>TMDB</h3><p>'+(state.connected?'Token configurado · Cambiar token':'Configurar token')+'</p></div><span class="chevron">›</span></button><button class="settingRow" data-action="refresh"><div class="settingText"><h3>Actualizar datos</h3><p>Cartelera y estrenos</p></div><span class="chevron">↻</span></button></div></section>';
+ html+='</div><p class="subtle" style="padding:10px 3px 0">La selección se aplica a todos los widgets del mismo tamaño. Tras guardar, pulsa ↻ en el widget para aplicar el cambio.</p><section class="section"><div class="sectionHead"><h2>Conexión</h2></div><div class="settingsCard"><button class="settingRow" data-action="token"><span class="statusDot '+(state.connected?'':'off')+'"></span><div class="settingText"><h3>TMDB</h3><p>'+(state.connected?'Token configurado · Cambiar token':'Configurar token')+'</p></div><span class="chevron">›</span></button><button class="settingRow" data-action="refresh"><div class="settingText"><h3>Actualizar datos</h3><p>Cartelera, estrenos y ranking</p></div><span class="chevron">↻</span></button></div></section>';
  html+='<section class="section"><div class="sectionHead"><h2>Créditos</h2></div><div class="settingsCard credit">'+(imagesEnabled?'<img loading="lazy" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg" alt="TMDB" onerror="this.style.display=\'none\'">':'')+'<p>Datos y carteles: The Movie Database (TMDB). Disponibilidad de streaming: JustWatch.</p><p style="margin-top:8px">This product uses the TMDB API but is not endorsed or certified by TMDB.</p><button data-action="tmdb">Visitar TMDB ›</button></div></section>';
  return html;
 }
 function render(){
- document.querySelectorAll('.tabbar button').forEach(x=>x.classList.toggle('active',x.dataset.page===(['upcoming','recommend'].includes(page)?'home':page==='stats'?'watchlist':page)));
+ document.querySelectorAll('.tabbar button').forEach(x=>x.classList.toggle('active',x.dataset.page===(['upcoming','topRated','recommend'].includes(page)?'home':page==='stats'?'watchlist':page)));
  const refresh=document.querySelector('header [data-action="refresh"]');if(refresh)refresh.disabled=busy;
  const searchToggle=document.getElementById('searchToggle');if(searchToggle)searchToggle.classList.toggle('active',page==='search');
  if(page==='search'&&patchSearch())return;
@@ -2055,7 +2067,7 @@ function renderDetail(){
  const title=(info&&info.title)||m.title;
  const score=(info&&info.rating)||m.rating||'Sin nota';
  const portrait=Object.assign({},m,{poster:(info&&info.poster)||m.poster});
- let body='<div class="detailHero">'+poster(portrait)+'<div><div class="eyebrow" style="color:var(--gold);font-size:11px;margin-bottom:6px">'+(m.mode==='upcoming'?'PRÓXIMO ESTRENO':(m.mode==='streaming'||m.mode==='watchlist'||m.mode==='watched'||m.mode==='search'||m.mode==='recommend')?(isTV?'SERIE':'PELÍCULA'):'EN CINES')+'</div><h2>'+esc(title)+'</h2>'+(original&&original!==title?'<p class="detailOriginal">'+esc(original)+'</p>':'')+(info?'':'<p class="subtle">'+esc(m.date||m.year||'Fecha sin confirmar')+'</p>')+'<div class="score">'+esc(score)+' <span class="subtle">TMDB</span></div>'+(info&&info.voteCount?'<p class="subtle">'+esc(info.voteCount.toLocaleString('es-ES'))+' valoraciones</p>':'')+(m.mode==='upcoming'&&m.countdown?'<div style="font-size:13px;color:var(--gold);margin-top:7px">'+esc(m.countdown)+'</div>':'')+'</div></div>';
+ let body='<div class="detailHero">'+poster(portrait)+'<div><div class="eyebrow" style="color:var(--gold);font-size:11px;margin-bottom:6px">'+(m.mode==='upcoming'?'PRÓXIMO ESTRENO':m.mode==='now'?'EN CINES':(isTV?'SERIE':'PELÍCULA'))+'</div><h2>'+esc(title)+'</h2>'+(original&&original!==title?'<p class="detailOriginal">'+esc(original)+'</p>':'')+(info?'':'<p class="subtle">'+esc(m.date||m.year||'Fecha sin confirmar')+'</p>')+'<div class="score">'+esc(score)+' <span class="subtle">TMDB</span></div>'+(info&&info.voteCount?'<p class="subtle">'+esc(info.voteCount.toLocaleString('es-ES'))+' valoraciones</p>':'')+(m.mode==='upcoming'&&m.countdown?'<div style="font-size:13px;color:var(--gold);margin-top:7px">'+esc(m.countdown)+'</div>':'')+'</div></div>';
  const saved=isSaved(m), seen=watchedRecord(m), disabled=busy||state.watchlistError?'disabled':'';
  if(seen){
   const rated=validScore(seen.personalRating);
@@ -2124,7 +2136,7 @@ function renderPreview(){
 }
 function openPreview(size){detail=null;ratingDraft=null;preview={size:size,mode:state.views[size]};renderPreview()}
 function tryInitialDetail(){
- if(!initialMovieId||!['now','upcoming','watchlist'].includes(page)||preview||detail)return;
+ if(!initialMovieId||!['now','upcoming','topRated','watchlist'].includes(page)||preview||detail)return;
  const m=movies(page).find(x=>String(x.id)===String(initialMovieId)&&detailType(x)===initialMediaType);
  if(m){openDetail(page,initialMovieId,initialMediaType);initialMovieId=null}
  else if(page==='watchlist'||!state.needsRefresh){initialMovieId=null;showToast(page==='watchlist'?'El título ya no está en Mi lista.':'No se encontró la película en el listado actual.')}
